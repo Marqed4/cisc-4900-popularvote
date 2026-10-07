@@ -19,7 +19,11 @@ The repository is split into `src/frontend` and `src/backend`:
 
 - **Frontend**: React 19 + Vite, `socket.io-client`, `@supabase/supabase-js`, QR-code session join (`html5-qrcode`/`qrcode`), PDF export (`jspdf`)
 - **Backend**: Python/Flask with `Flask-SocketIO` (`eventlet`) for real-time events, `Flask-Limiter` for rate limiting, `google-genai` for clustering/chat intelligence, `pypdf` for host-notes extraction, served in production via `gunicorn`
-- **Persistence**: PostgreSQL via Supabase, backing sessions, submissions, and clusters — the backend keeps an in-memory cache hydrated from and written through to the database, not the sole source of truth
+- **Persistence**: PostgreSQL via Supabase, backing sessions, submissions, and clusters. The backend keeps an in-memory cache hydrated from and written through to the database, not the sole source of truth
+
+![Supabase schema](documents/design_documents/diagrams/08-supabase-schema.png)
+
+Schema script and notes: `documents/design_documents/PostgreSQL Schema.sql` and `PostgreSQL Schema.md`.
 
 The backend was originally built on Node.js/Express and later ported to Python/Flask to consolidate on a single runtime for AI/PDF tooling and WebSockets. See `documents/design_documents/` for the full design history and decision log.
 
@@ -32,6 +36,15 @@ The frontend deploys as a static build on Render's free tier. The backend runs s
 3. Copy `src/frontend/.env.example` to `src/frontend/.env` and fill in Supabase and API URL values.
 4. Install backend dependencies from `src/backend/requirements.txt` and frontend dependencies via `npm install` in `src/frontend`.
 5. Run the backend (`app.py`) and frontend (`npm run dev`) dev servers.
+
+### Running with Docker
+A multi-stage `Dockerfile` builds the Vite frontend and serves it from the Flask backend in one container.
+
+1. Fill in `src/backend/.env` as above.
+2. Put `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in a `.env` at the repo root. Compose passes them to the frontend build.
+3. Run `docker compose up --build` and open `http://localhost:6967`.
+
+Host port `6967` maps to container port `2167` because the CORS and Socket.IO allowlist in `src/backend/app.py` only permits `http://localhost:6967`. Keep the backend at one worker, since `SessionManager` holds session state in memory.
 
 ## Community
 The project welcomes contributions and maintains a contribution guide. It operates under GPLv3 licensing with comprehensive legal documentation available under `documents/legal/` and `documents/licenses/`.
