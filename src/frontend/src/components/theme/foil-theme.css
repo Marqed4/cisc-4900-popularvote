@@ -1,14 +1,14 @@
 /* ==========================================================================
    foil-theme.css
    Colour mapping taken from night_Foil.jpg, applied to buttons and trims.
-   Typeface: Bebas Neue (display + solid buttons).
+   Typeface: Orpheus Pro (display + solid buttons), with Bebas Neue as fallback.
 
    LOAD ORDER: import this AFTER every other stylesheet (e.g. in main.jsx,
    after `import App`). It overrides by order, not by !important.
    ========================================================================== */
 
-/* Outfit is only used by the Playful look (section 12). @import has to come before any rule. */
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&display=swap');
+/* Rubik and Karla are only used by the Playful look (section 12). @import has to come before any rule. */
+@import url('https://fonts.googleapis.com/css2?family=Rubik:wght@500;600;700&family=Karla:wght@400;500;600;700&display=swap');
 
 /* --------------------------------------------------------------------------
    1. Foil scale (sampled from the image; "derived" = interpolated)
@@ -286,7 +286,9 @@
    sits inside it so reduced-motion users get none.
    ========================================================================== */
 [data-look="playful"] {
-  --font-display: 'Outfit', system-ui, sans-serif;
+  --font-display: 'Rubik', system-ui, sans-serif;
+  --font-sans: 'Karla', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-serif: var(--font-sans);
   --pv-pink:   #f0689f;
   --pv-mint:   #2fbf93;
   --pv-line:   #34306a;                 /* outline on cards and buttons */
@@ -324,7 +326,7 @@
   --red: #ff7a7f;  --delete-hover-bg: rgba(255, 122, 127, 0.16);
 }
 
-/* Outfit is a regular-width face with real weights, so display text drops a size from Bebas */
+/* Rubik is a regular-width face with real weights, so display text drops a size from Bebas */
 [data-look="playful"] :is(.pv-headline, .pv-wordmark-text, .pv-modal h2, .pd-header-label, .hd-header-label,
   .pd-card-title:not(.pd-card-title--sm), .pd-session-title, .pd-waiting-title, .pd-empty-title,
   .hd-session-title, .hd-clustering-title, .hd-waiting-title, .sb-title, .am-title, .sv-title) {
