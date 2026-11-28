@@ -6,7 +6,7 @@ from flask import Flask, jsonify, send_from_directory
 from flask_cors import CORS
 from flask_socketio import SocketIO
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(__file__).resolve().parent  # the folder this file lives in, used to find .env and the built frontend
 
 # env has to load before the imports below, supabase_client reads the keys the second it's
 # imported... order matters here, which feels about right for most things.
@@ -30,10 +30,11 @@ ALLOWED_ORIGINS = [
 ]
 
 app = Flask(__name__, static_folder=str(BASE_DIR / '..' / 'frontend' / 'dist'))
-CORS(app, origins=ALLOWED_ORIGINS, methods=['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'])
-limiter.init_app(app)
+CORS(app, origins=ALLOWED_ORIGINS, methods=['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'])
+limiter.init_app(app)  # turns on per-client rate limiting (the 429 handler below reports it)
 
-socketio = SocketIO(app, cors_allowed_origins=ALLOWED_ORIGINS)
+# socketio adds websockets: a live two-way connection, so the server can push updates to browsers
+socketio =SocketIO(app, cors_allowed_origins=ALLOWED_ORIGINS)
 
 # sessions live in memory while the server runs, and Supabase is what remembers them after.
 # hydrate() pulls them back on boot, so a restart is a nap and not a goodbye, I guess.
@@ -46,6 +47,7 @@ app.socketio = socketio
 
 websocket_manager.register(socketio, session_manager)
 
+# a blueprint is a group of related routes; url_prefix puts them all under /api
 app.register_blueprint(chat_bp, url_prefix='/api')
 app.register_blueprint(expand_bp, url_prefix='/api')
 app.register_blueprint(sessions_bp, url_prefix='/api')

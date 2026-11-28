@@ -1,12 +1,14 @@
-@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Bebas+Neue&family=Oswald:wght@500;600;700&family=DM+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700&family=Bebas+Neue&family=Oswald:wght@500;600;700&family=DM+Mono:wght@400;500&display=swap');
 
 
 
 :root {
-  --font-sans:    'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans:    'Raleway', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-serif:   var(--font-sans);
   --font-mono:    'DM Mono', ui-monospace, monospace;
-  --font-display: 'Bebas Neue', 'Oswald', 'Arial Narrow', sans-serif;
+  /* Orpheus Pro is a commercial font and is not loaded here. Until a licensed web font is added,
+     browsers without it fall back to Bebas Neue. */
+  --font-display: 'orpheuspro', 'Orpheus Pro', 'Bebas Neue', 'Oswald', 'Arial Narrow', sans-serif;
   --bg:           #f5f6f8;
   --surface:      #ffffff;
   --surface-sub:  #eef0f3;
