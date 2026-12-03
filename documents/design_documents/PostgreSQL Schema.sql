@@ -1,16 +1,20 @@
--- ============================================================
 -- PopularVote schema (CISC 4900 / v4900)
 -- Paste this into the Supabase SQL editor on a fresh project.
 --
 -- The Flask backend uses the service_role key, which skips row level security.
 -- The browser only has the anon key, so RLS is on and the browser can only touch
 -- what the frontend actually uses:
---   sessions          read 5 public columns (Sidebar session history)
+--   sessions          read 7 public columns (Sidebar history and privacy tier badge)
 --   user_sessions     own rows only (signed-in users)
 --   user_submissions  own rows only (signed-in users)
 --   submissions       backend only (ciphertext JSON for encrypted sessions)
 --   clusters          backend only
--- ============================================================
+--   session_viewers   backend only (hashed device ids for hashed identity sessions)
+--
+-- Privacy tiers, set per session when it is created:
+--   encrypted        questions are ciphertext, the server never holds the key
+--   hashed_identity  device ids are hashed in the browser before they are sent
+--   key_check        a small encrypted blob the browser uses to confirm a typed key is right
 
 create table if not exists sessions (
   code text primary key,
@@ -21,8 +25,10 @@ create table if not exists sessions (
   host_notes text,
   expansion_round integer not null default 0,
   curators jsonb not null default '[]'::jsonb,
-  submissions_at_last_cluster integer not null default 0,
   encrypted boolean not null default false,
+  hashed_identity boolean not null default false,
+  -- encrypted verifier written once by the host, never plaintext. null until set.
+  key_check text,
   created_at timestamptz not null default now()
 );
 
@@ -49,6 +55,16 @@ create table if not exists clusters (
   contextual_facts jsonb not null default '[]'::jsonb,
   participant_answers jsonb not null default '[]'::jsonb,
   created_at timestamptz not null default now()
+);
+
+-- One row per unique device per session. The primary key does the deduplication, so
+-- refreshes, reconnects and two tabs racing cannot double count. In a hashed_identity
+-- session device_id is the browser-side hash, not the raw device id.
+create table if not exists session_viewers (
+  session_code text not null references sessions(code) on delete cascade,
+  device_id text not null,
+  first_seen timestamptz not null default now(),
+  primary key (session_code, device_id)
 );
 
 -- Signed-in users only. user_id comes from Supabase Auth.
@@ -78,19 +94,37 @@ create index if not exists clusters_session_code_idx on clusters (session_code, 
 create index if not exists user_submissions_lookup_idx on user_submissions (user_id, session_code);
 create index if not exists sessions_phase_idx on sessions (phase);
 
--- ============================================================
+-- Atomic updates the backend calls with rpc(). Without them it falls back to
+-- read, change, write back, which can lose an update when two requests overlap.
+create or replace function append_participant_answer(p_id uuid, p_answer jsonb)
+returns void language sql as $$
+  update clusters
+  set participant_answers = participant_answers || jsonb_build_array(p_answer)
+  where id = p_id;
+$$;
+
+create or replace function increment_expansion_round(p_code text)
+returns void language sql as $$
+  update sessions set expansion_round = expansion_round + 1 where code = p_code;
+$$;
+
+revoke execute on function append_participant_answer(uuid, jsonb) from public, anon, authenticated;
+revoke execute on function increment_expansion_round(text) from public, anon, authenticated;
+grant execute on function append_participant_answer(uuid, jsonb) to service_role;
+grant execute on function increment_expansion_round(text) to service_role;
+
 -- Row level security
--- ============================================================
 alter table sessions enable row level security;
 alter table submissions enable row level security;
 alter table clusters enable row level security;
 alter table user_sessions enable row level security;
 alter table user_submissions enable row level security;
+alter table session_viewers enable row level security;
 
 -- Take everything away from the browser roles, then add back only what's needed
-revoke all on sessions, submissions, clusters, user_sessions, user_submissions from anon, authenticated;
+revoke all on sessions, submissions, clusters, session_viewers, user_sessions, user_submissions from anon, authenticated;
 
-grant all on sessions, submissions, clusters, user_sessions, user_submissions to service_role;
+grant all on sessions, submissions, clusters, session_viewers, user_sessions, user_submissions to service_role;
 
 -- sessions: anyone can read just these columns (never host_notes, curators or key_check).
 -- encrypted and hashed_identity are readable because the sidebar history shows a privacy tier badge.
@@ -115,4 +149,4 @@ create policy "user_submissions own rows" on user_submissions
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
 
--- submissions and clusters: RLS is on with no policies, so only service_role can touch them.
+-- submissions, clusters and session_viewers: RLS is on with no policies, so only service_role can touch them.
