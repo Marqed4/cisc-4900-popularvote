@@ -1,19 +1,15 @@
--- ============================================================
 -- CLEANUP
--- ============================================================
 
 DELETE FROM clusters WHERE session_code = 'X4T9M2';
 DELETE FROM submissions WHERE session_code = 'X4T9M2';
 DELETE FROM user_sessions WHERE session_code = 'X4T9M2';
 DELETE FROM sessions WHERE code = 'X4T9M2';
 
--- ============================================================
 -- INSERT SESSION
--- ============================================================
 
 INSERT INTO sessions (
   code, phase, tags, title, description, host_notes,
-  expansion_round, curators, submissions_at_last_cluster
+  expansion_round, curators, encrypted, hashed_identity
 )
 VALUES (
   'X4T9M2',
@@ -24,12 +20,11 @@ VALUES (
   '',
   0,
   '[]',
-  18
+  false,
+  false
 );
 
--- ============================================================
 -- LINK SESSION TO HOST
--- ============================================================
 
 INSERT INTO user_sessions (user_id, session_code, role)
 VALUES (
@@ -38,9 +33,7 @@ VALUES (
   'host'
 );
 
--- ============================================================
 -- INSERT SUBMISSIONS (18 total)
--- ============================================================
 
 INSERT INTO submissions (id, session_code, content, participant_answer, is_curator)
 VALUES
@@ -63,9 +56,7 @@ VALUES
   (gen_random_uuid(),'X4T9M2','Are there penalties for summoning Daedra on campus grounds?',NULL,false),
   (gen_random_uuid(),'X4T9M2','What protections exist to prevent magical accidents during field excursions?',NULL,false);
 
--- ============================================================
 -- INSERT CLUSTERS (5 clusters)
--- ============================================================
 
 INSERT INTO clusters (
   id, session_code, representative_query, submission_count,
@@ -74,9 +65,7 @@ INSERT INTO clusters (
 )
 VALUES
 
--- ============================================================
 -- CLUSTER 1: Forbidden Knowledge / Daedric / Planar
--- ============================================================
 
 (
   gen_random_uuid(),'X4T9M2',
@@ -91,9 +80,7 @@ VALUES
   '[]'::jsonb,'[]'::jsonb,'[]'::jsonb,'[]'::jsonb
 ),
 
--- ============================================================
 -- CLUSTER 2: Creatures, Summons, Wildlife
--- ============================================================
 
 (
   gen_random_uuid(),'X4T9M2',
@@ -108,9 +95,7 @@ VALUES
   '[]'::jsonb,'[]'::jsonb,'[]'::jsonb,'[]'::jsonb
 ),
 
--- ============================================================
 -- CLUSTER 3: Safety, Labs, Accidents
--- ============================================================
 
 (
   gen_random_uuid(),'X4T9M2',
@@ -125,9 +110,7 @@ VALUES
   '[]'::jsonb,'[]'::jsonb,'[]'::jsonb,'[]'::jsonb
 ),
 
--- ============================================================
 -- CLUSTER 4: Tuition, Scholarships, International Students
--- ============================================================
 
 (
   gen_random_uuid(),'X4T9M2',
@@ -142,9 +125,7 @@ VALUES
   '[]'::jsonb,'[]'::jsonb,'[]'::jsonb,'[]'::jsonb
 ),
 
--- ============================================================
 -- CLUSTER 5: Exams, Enchanting, Academic Evaluation
--- ============================================================
 
 (
   gen_random_uuid(),'X4T9M2',
