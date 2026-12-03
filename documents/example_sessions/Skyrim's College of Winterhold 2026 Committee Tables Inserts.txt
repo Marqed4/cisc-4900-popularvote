@@ -1,18 +1,14 @@
--- ============================================================
 -- CLEANUP
--- ============================================================
 
 DELETE FROM clusters WHERE session_code = 'W6R2F9';
 DELETE FROM submissions WHERE session_code = 'W6R2F9';
 DELETE FROM sessions WHERE code = 'W6R2F9';
 
--- ============================================================
 -- INSERT SESSION
--- ============================================================
 
 INSERT INTO sessions (
   code, phase, tags, title, description, host_notes,
-  expansion_round, curators, submissions_at_last_cluster
+  expansion_round, curators, encrypted, hashed_identity
 )
 VALUES (
   'W6R2F9',
@@ -23,16 +19,15 @@ VALUES (
   'Compiled questions from apprentices, scholars, and visiting mages.',
   0,
   '[]',
-  18
+  false,
+  false
 );
 
--- ============================================================
 -- INSERT SESSION
--- ============================================================
 
 INSERT INTO sessions (
   code, phase, tags, title, description, host_notes,
-  expansion_round, curators, submissions_at_last_cluster
+  expansion_round, curators, encrypted, hashed_identity
 )
 VALUES (
   'X4T9M2',
@@ -43,13 +38,12 @@ VALUES (
   '',
   0,
   '[]',
-  18
+  false,
+  false
 );
 
 
--- ============================================================
 -- INSERT SUBMISSIONS (18 total)
--- ============================================================
 
 INSERT INTO submissions (id, session_code, content, participant_answer, is_curator)
 VALUES
@@ -72,9 +66,7 @@ VALUES
   (gen_random_uuid(),'W6R2F9','Are there penalties for summoning undead on campus grounds?',NULL,false),
   (gen_random_uuid(),'W6R2F9','What protections exist to prevent magical accidents during lectures?',NULL,false);
 
--- ============================================================
 -- INSERT CLUSTERS (5 clusters)
--- ============================================================
 
 INSERT INTO clusters (
   id, session_code, representative_query, submission_count,
