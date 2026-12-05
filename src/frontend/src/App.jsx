@@ -53,7 +53,7 @@ async function migrateLocalSessions(userId) {
             .upsert(subRows, { onConflict: "user_id,submission_id", ignoreDuplicates: true });
           localStorage.removeItem(key);
         }
-      } catch {}
+      } catch { /* leave the pending rows for next sign-in */ }
     }
   } catch (err) {
     console.error('[migrateLocalSessions]', err);
@@ -306,10 +306,7 @@ export default function App() {
     <>
       <Home
         onNavigate={handleNavigate}
-        user={user}
         onOpenSidebar={() => setSidebarOpen(true)}
-        onOpenAuth={() => setShowAuth(true)}
-        onSignOut={handleSignOut}
         {...themeProps}
       />
       {sidebar}

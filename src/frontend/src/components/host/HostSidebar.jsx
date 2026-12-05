@@ -23,8 +23,6 @@ export default function HostSidebar({
   tagInput,
   error,
   actionLoading,
-  previewLoading,
-  expandLoading,
   canRecluster,
   hostNotes,
   onNotesChange,
@@ -33,8 +31,6 @@ export default function HostSidebar({
   onRemoveTag,
   onClose,
   onCluster,
-  onPreviewExpansion,
-  onTriggerExpansion,
   onEndSession,
   onDeleteSession,
 }) {
@@ -44,10 +40,13 @@ export default function HostSidebar({
   const [notesError, setNotesError] = useState('');
   const fileInputRef = useRef(null);
 
-  // sync when hostNotes prop loads from the API (useState initial value only runs once)
-  useEffect(() => {
+  // sync when hostNotes prop loads from the API (useState initial value only runs once).
+  // Done while rendering, so no effect is needed.
+  const [prevHostNotes, setPrevHostNotes] = useState(hostNotes);
+  if (hostNotes !== prevHostNotes) {
+    setPrevHostNotes(hostNotes);
     setNotesText(hostNotes ?? '');
-  }, [hostNotes]);
+  }
 
   const apiBase = API_BASE;
 

@@ -67,7 +67,7 @@ function QRScanner({ onScan, onError }) {
       (text) => {
         if (doneRef.current) return;
         let code = text.trim().toUpperCase();
-        try { const c = new URL(text).searchParams.get("code"); if (c) code = c.toUpperCase(); } catch {}
+        try { const c = new URL(text).searchParams.get("code"); if (c) code = c.toUpperCase(); } catch { /* not a URL, treat as a bare code */ }
         if (/^[A-Z0-9]{6}$/.test(code)) {
           doneRef.current = true;
           scanner.stop().catch(() => {}).finally(() => onScan(code));
@@ -92,14 +92,12 @@ function QRScanner({ onScan, onError }) {
 
 function JoinFlow({ onJoin }) {
   const [mode, setMode]   = useState("code"); // code | link | qr
-  const [code, setCode]   = useState("");
+  const [code, setCode]   = useState(() => {
+    const c = new URLSearchParams(window.location.search).get("code");
+    return c && /^[A-Z0-9]{6}$/i.test(c) ? c.toUpperCase() : "";
+  });
   const [error, setError] = useState("");
   const [joining, setJoining] = useState(false);
-
-  useEffect(() => {
-    const c = new URLSearchParams(window.location.search).get("code");
-    if (c && /^[A-Z0-9]{6}$/i.test(c)) setCode(c.toUpperCase());
-  }, []);
 
   function handleCodeChange(e) {
     setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6));
@@ -112,7 +110,7 @@ function JoinFlow({ onJoin }) {
     try {
       const c = new URL(val).searchParams.get("code");
       if (c && /^[A-Z0-9]{6}$/i.test(c)) { setCode(c.toUpperCase()); setMode("code"); }
-    } catch {}
+    } catch { /* not a URL, ignore */ }
   }
 
   async function handleJoin(targetCode) {
@@ -264,7 +262,7 @@ function NewSessionModal({ onStart, onClose }) {
   );
 }
 
-export default function Home({ onNavigate, user, onOpenSidebar, onOpenAuth, onSignOut,
+export default function Home({ onNavigate, onOpenSidebar,
   bgKey, darkMode, onToggleDark, onSelectBg, look, onSelectLook }) {
   const [showInstructions, setShowInstructions] = useState(false);
   const [showBgPicker,     setShowBgPicker]     = useState(false);

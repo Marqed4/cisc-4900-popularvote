@@ -1,5 +1,4 @@
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, it, expect } from "vitest";
 import {
   validatePipeline, runPipeline,
@@ -11,9 +10,8 @@ import {
 // fails here even if no other test would have noticed.
 describe("no eval, no dynamic code", () => {
   it("the source file never calls eval or new Function", () => {
-    // vitest runs with process.cwd() at src/frontend, so this path is stable regardless of
-    // how the test environment (jsdom) rewrites import.meta.url.
-    const source = readFileSync(join(process.cwd(), "src/lib/pipeline.js"), "utf8");
+    // vitest runs from src/frontend, so this path is relative to there.
+    const source = readFileSync("src/lib/pipeline.js", "utf8");
     expect(source).not.toMatch(/\beval\s*\(/);
     expect(source).not.toMatch(/new\s+Function\s*\(/);
   });

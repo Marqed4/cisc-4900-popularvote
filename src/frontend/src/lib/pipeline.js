@@ -103,7 +103,8 @@ function fnv1a32(text) {
 
 // A step's own fields, without "op".
 function paramsOf(step) {
-  const { op, ...fields } = step;
+  const fields = { ...step };
+  delete fields.op;
   return fields;
 }
 

@@ -23,7 +23,7 @@ import { API_BASE, SOCKET_URL } from "../../lib/api.js";
 //   4. on encrypted rooms this browser holds the room key, so all the reading and
 //      clustering happens here and the server only ever passes ciphertext along
 export default function HostDashboard({ code: initialCode, initialTitle = '', initialDescription = '', initialEncrypted = false, initialHashedIdentity = false, onBack, onSessionCreated, onOpenSidebar, darkMode, onToggleDark, bgKey, onSelectBg, look, onSelectLook }) {
-  // ====================== State ======================
+  // State
 
   // Core session state. phase mirrors the server's phase, the server wins any argument.
   const [phase, setPhase] = useState("OPEN");
@@ -46,7 +46,6 @@ export default function HostDashboard({ code: initialCode, initialTitle = '', in
   // unique devices that have ever joined as a participant. it only goes up.
   const [viewerCount, setViewerCount] = useState(0);
   const [submissionCount, setSubmissionCount] = useState(0);
-  const [submissionsAtLastCluster, setSubmissionsAtLastCluster] = useState(0);
   const [clusters, setClusters] = useState([]);
   const [submissions, setSubmissions] = useState([]);
   const [hostNotes, setHostNotes] = useState(null);
@@ -56,13 +55,6 @@ export default function HostDashboard({ code: initialCode, initialTitle = '', in
   const [error, setError] = useState("");
   const [answers, setAnswers] = useState({});
   const [editingAnswer, setEditingAnswer] = useState(null);
-
-  // Expansion state
-  const [expansionPreviews, setExpansionPreviews] = useState({});
-  const [selectedQuestions, setSelectedQuestions] = useState({});
-  const [manualQuestions, setManualQuestions] = useState({});
-  const [expandLoading, setExpandLoading] = useState(false);
-  const [previewLoading, setPreviewLoading] = useState(false);
 
   // Curator / participant state
   const [participants, setParticipants] = useState([]);
@@ -84,7 +76,7 @@ export default function HostDashboard({ code: initialCode, initialTitle = '', in
   const passKeyRef = useRef(null);
   const apiBase = API_BASE;
 
-  // ====================== E2E helpers ======================
+  // E2E helpers
 
   // the keypair is made fresh whenever it's first needed. the room key is the one worth
   // keeping: if this browser already saved one for the session we pick it back up, otherwise
@@ -221,7 +213,7 @@ export default function HostDashboard({ code: initialCode, initialTitle = '', in
     }
   }
 
-  // ====================== API & Session Management ======================
+  // API & Session Management
   // Defined BEFORE useEffects so closures can reference them safely.
 
   // Step one for a brand new room. fired once by the mount effect when code is "NEW".
@@ -303,7 +295,6 @@ export default function HostDashboard({ code: initialCode, initialTitle = '', in
       setHashedIdentity(!!data.hashedIdentity);
       setSubmissions(await Promise.all((data.submissions ?? []).map(readSubmission)));
       setSubmissionCount(data.submissionCount ?? 0);
-      setSubmissionsAtLastCluster(data.submissionsAtLastCluster ?? 0);
       setParticipantCount(data.participantCount ?? 0);
       // only trust it when the server sent a number, so the 10s poll never resets it to 0
       if (typeof data.viewerCount === "number") setViewerCount(data.viewerCount);
@@ -313,31 +304,21 @@ export default function HostDashboard({ code: initialCode, initialTitle = '', in
       // answers are keyed by cluster id, and by "<id>::followup" for the participant's
       // follow-up answer, same convention saveAnswer splits apart again later.
       const savedAnswers = {};
-      const savedSelected = {};
-      const savedPreviews = {};
 
       (data.clusters ?? []).forEach(c => {
         if (c.answer) savedAnswers[c.id] = c.answer;
         if (c.participant_answers?.length) {
           savedAnswers[c.id + "::followup"] = c.participant_answers[c.participant_answers.length - 1];
         }
-        if (c.selected_questions?.length) {
-          savedSelected[c.id] = new Set(c.selected_questions);
-        }
-        if (c.previewed_questions?.length) {
-          savedPreviews[c.id] = { questions: c.previewed_questions, loading: false };
-        }
       });
 
       setAnswers(savedAnswers);
-      setSelectedQuestions(savedSelected);
-      setExpansionPreviews(savedPreviews);
-    } catch (err) {
+    } catch {
       setError("Could not load session.");
     }
   }
 
-  // ====================== Effects ======================
+  // Effects
 
   // On mount: a new room gets created, an existing one gets loaded. runs once.
   useEffect(() => {
@@ -359,7 +340,7 @@ export default function HostDashboard({ code: initialCode, initialTitle = '', in
     const socket = io(SOCKET_URL);
     socketRef.current = socket;
 
-    // -- joining and staying joined --
+    // joining and staying joined
     socket.on("connect", () => {
       socket.emit("join:room", { code, role: "host" });
     });
@@ -375,7 +356,7 @@ export default function HostDashboard({ code: initialCode, initialTitle = '', in
       if (typeof synced === "number") setViewerCount(synced);
     });
 
-    // -- submissions coming in (phase OPEN, and RESULTS/EXPANDING for late ones) --
+    // submissions coming in (phase OPEN, and RESULTS/EXPANDING for late ones)
     // count is just the number, new carries the content, which we decrypt before showing
     socket.on("submission:count", ({ count }) => setSubmissionCount(count));
     socket.on("submission:new", async ({ id, content }) => {
@@ -400,19 +381,18 @@ export default function HostDashboard({ code: initialCode, initialTitle = '', in
       }
     });
 
-    // -- phase changes the server announces --
+    // phase changes the server announces
     // CLOSED: submissions stopped. CLUSTERING: the grouping is running somewhere.
     // RESULTS: clusters are ready, so we decrypt and show them. these also fire for
     // this host's own actions, which is fine, setting the same phase twice hurts nobody.
     socket.on("session:closed", () => setPhase("CLOSED"));
     socket.on("session:clustering", () => setPhase("CLUSTERING"));
-    socket.on("session:results", async ({ clusters, submissionsAtLastCluster }) => {
+    socket.on("session:results", async ({ clusters }) => {
       setClusters(await Promise.all((clusters ?? []).map(readCluster)));
-      if (submissionsAtLastCluster !== undefined) setSubmissionsAtLastCluster(submissionsAtLastCluster);
       setPhase("RESULTS");
     });
 
-    // -- cluster activity once results exist --
+    // cluster activity once results exist
     // a participant upvoted a question, patch its count in place
     socket.on("cluster:upvote", ({ questionText, upvoteCount }) => {
       setClusters(prev =>
@@ -453,7 +433,7 @@ export default function HostDashboard({ code: initialCode, initialTitle = '', in
       setAnswers(prev => ({ ...prev, [clusterId + "::followup"]: answer }))
     );
 
-    // -- who's in the room --
+    // who's in the room
     // the list is built from join/leave events, so someone who joined before the host
     // connected only shows up in the count... that's a known gap, I guess.
     socket.on("participant:joined", ({ socketId, count, viewerCount: viewers }) => {
@@ -478,27 +458,9 @@ export default function HostDashboard({ code: initialCode, initialTitle = '', in
       );
     });
 
-    // -- second round (EXPANDING) --
-    // the server sends follow-up question previews per cluster, we store them and drop
-    // back to RESULTS so the host can pick which ones to ask the room
-    socket.on("expansion:preview", ({ clusterPreviews }) => {
-      console.log("[socket] expansion:preview received", { clusterPreviews });
-      setExpansionPreviews(prev => {
-        const next = { ...prev };
-        clusterPreviews.forEach(({ clusterId, previewedQuestions }) => {
-          next[clusterId] = { questions: previewedQuestions, loading: false };
-        });
-        console.log("[socket] expansion:preview new expansionPreviews:", next);
-        return next;
-      });
-      console.log("[socket] setting phase to RESULTS");
-      setPhase("RESULTS");
-    });
-
-    // a question was added straight into a cluster (see submitManualQuestion), so it
+    // a question was added straight into a cluster, so it
     // skips the submissions list and lands in the cluster's questions, decrypted first
     socket.on("cluster:submission:added", async ({ clusterId, question, submissionCount }) => {
-      console.log("[cluster:submission:added]", { clusterId, question, submissionCount });
       const decryptedQuestion = { ...question, text: await decryptField(question.text) };
       setClusters(prev =>
         prev.map(c => {
@@ -534,7 +496,7 @@ export default function HostDashboard({ code: initialCode, initialTitle = '', in
     document.documentElement.setAttribute("data-glass", glass ? "on" : "off");
   }, []);
 
-  // ====================== Actions ======================
+  // Actions
   // The host's buttons, in the order a session usually uses them:
   // close -> cluster -> answer -> (second round) -> end. each one calls the API and the
   // socket broadcast above carries the news to everyone else.
@@ -614,28 +576,6 @@ export default function HostDashboard({ code: initialCode, initialTitle = '', in
     }
   }
 
-  // host adds a question to a specific cluster by hand. encrypted rooms send ciphertext
-  // plus a nonce, same shape participants use. the state update comes back through
-  // cluster:submission:added, so there's nothing to set here except clearing the input.
-  async function submitManualQuestion(clusterId, question) {
-    try {
-      let payload = { content: question };
-      if (encrypted) {
-        const { roomKey } = await ensureHostKeys();
-        const { ciphertext, nonce } = await encryptText(roomKey, question);
-        payload = { content: ciphertext, nonce };
-      }
-      await fetch(`${apiBase}/api/sessions/${code}/clusters/${clusterId}/submit`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      setManualQuestions(prev => ({ ...prev, [clusterId]: "" }));
-    } catch {
-      setError("Failed to submit manual question.");
-    }
-  }
-
   // saves the host's answer to a cluster. the id is either a bare cluster id or
   // "<id>::question", the second form goes to the same endpoint with ?question= so the
   // server files it as a participant answer. answers are plaintext, even in encrypted
@@ -684,23 +624,6 @@ export default function HostDashboard({ code: initialCode, initialTitle = '', in
     socketRef.current.emit("host:delete_session", { code });
   }
 
-  // "Open second round". RESULTS -> EXPANDING: the server generates follow-up previews and
-  // reopens submissions. expansion:preview arrives later and moves us back to RESULTS.
-  async function openSecondRound() {
-    setExpandLoading(true);
-    setError("");
-    try {
-      const res = await fetch(`${apiBase}/api/sessions/${code}/expand`, { method: "POST" });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
-      setPhase("EXPANDING");
-    } catch (err) {
-      setError(err.message ?? "Failed to open second round.");
-    } finally {
-      setExpandLoading(false);
-    }
-  }
-
   // promote or demote a participant from the list. the server flips it and the
   // curator:promoted broadcast tells everyone, we also apply the answer locally.
   async function toggleCurator(socketId) {
@@ -736,7 +659,7 @@ export default function HostDashboard({ code: initialCode, initialTitle = '', in
     }
   }
 
-  // ====================== UI Handlers ======================
+  // UI Handlers
 
   // Enter or comma in the tag box commits the tag, duplicates are ignored, then saveTags.
   function addTag(e) {
@@ -758,7 +681,7 @@ export default function HostDashboard({ code: initialCode, initialTitle = '', in
     saveTags(updated);
   }
 
-  // ====================== Render ======================
+  // Render
   // header up top, controls and participants on the left, the cluster list in the middle.
   // HostList decides what to show based on phase, this component just feeds it.
 
@@ -804,7 +727,6 @@ export default function HostDashboard({ code: initialCode, initialTitle = '', in
             tagInput={tagInput}
             error={error}
             actionLoading={actionLoading}
-            expandLoading={expandLoading}
             hostNotes={hostNotes}
             onNotesChange={setHostNotes}
             onTagInput={setTagInput}
@@ -813,7 +735,6 @@ export default function HostDashboard({ code: initialCode, initialTitle = '', in
             canRecluster={phase === "RESULTS"}
             onClose={closeSubmissions}
             onCluster={triggerClustering}
-            onTriggerExpansion={openSecondRound}
             onEndSession={endSession}
             onDeleteSession={deleteSession}
           />

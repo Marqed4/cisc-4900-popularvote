@@ -101,6 +101,7 @@ export default function Participant({ code, onBack, user, onOpenSidebar, darkMod
   // Step 1, first load. the saved key has to be in the ref before fetchSession runs, otherwise
   // an encrypted room paints as "key unavailable" for no good reason.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (!code) { setLoading(false); setError("No session code."); return; }
     (async () => {
       roomKeyRef.current = await loadRoomKey(code);
@@ -308,7 +309,7 @@ export default function Participant({ code, onBack, user, onOpenSidebar, darkMod
           persistMine(restored);
         }
       }
-    } catch (err) {
+    } catch {
       setError("Could not load session.");
     } finally {
       setLoading(false);
